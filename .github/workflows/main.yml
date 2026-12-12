@@ -188,6 +188,8 @@ jobs:
           path: output
   build_linux_multiarch:
       runs-on: ubuntu-24.04
+      permissions:
+        contents: read
       strategy:
         matrix:
           arch: [x86, aarch64, armv7]
