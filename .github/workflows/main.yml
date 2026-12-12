@@ -187,7 +187,7 @@ jobs:
           name: ios
           path: output
   build_linux_multiarch:
-      runs-on: ubuntu-latest
+      runs-on: ubuntu-24.04
       strategy:
         matrix:
           arch: [x86, aarch64, armv7]
