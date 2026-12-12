@@ -104,15 +104,17 @@ static bool number__pow__(int argc, py_Ref argv) {
                 py_newfloat(py_retval(), dmath_pow(lhs, rhs));
             }
         } else {
-            // rhs >= 0
-            py_i64 ret = 1;
+            // Preserve 64-bit wraparound using defined unsigned arithmetic.
+            uint64_t base = (uint64_t)lhs;
+            uint64_t ret = 1;
             while(true) {
-                if(rhs & 1) ret *= lhs;
+                if(rhs & 1) ret *= base;
                 rhs >>= 1;
                 if(!rhs) break;
-                lhs *= lhs;  // place this here to avoid overflow
+                base *= base;
             }
-            py_newint(py_retval(), ret);
+            py_i64 result = ret <= INT64_MAX ? (py_i64)ret : -1 - (py_i64)(UINT64_MAX - ret);
+            py_newint(py_retval(), result);
         }
     } else {
         py_f64 lhs, rhs;
@@ -470,6 +472,10 @@ static bool float__new__(int argc, py_Ref argv) {
         case tp_str: {
             // str to float
             c11_sv sv = py_tosv(py_arg(1));
+            // like CPython, surrounding whitespace is ignored
+            c11_sv text = c11_sv__strip(sv, (c11_sv){" \t\n\r\f\v", 6}, true, true);
+            if(text.size == 0) return ValueError("invalid literal for float(): %q", sv);
+            sv = text;
 
             if(c11__sveq2(sv, "inf")) {
                 py_newfloat(py_retval(), DMATH_INFINITY);

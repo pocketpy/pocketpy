@@ -18,6 +18,9 @@ endif()
 if(MSVC)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /utf-8 /jumptablerdata")
     add_compile_options(/wd4267 /wd4244 /wd4146 /wd4819 /experimental:c11atomics)
+    if(PK_ENABLE_DETERMINISM)
+        add_compile_options(/fp:precise)
+    endif()
 
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
         set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /Ox")
@@ -41,7 +44,11 @@ else()
     endif()
 
     if(PK_ENABLE_DETERMINISM)
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
+        add_compile_options(-fno-fast-math -ffp-contract=off)
+        # x87's extended intermediates violate the binary64 kernel contract.
+        if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(i.86|x86|x86_64|AMD64)$")
+            add_compile_options(-msse2 -mfpmath=sse)
+        endif()
     endif()
 endif()
 
@@ -83,46 +90,6 @@ if(PK_ENABLE_CUSTOM_SNAME)
     add_definitions(-DPK_ENABLE_CUSTOM_SNAME=1)
 else()
     add_definitions(-DPK_ENABLE_CUSTOM_SNAME=0)
-endif()
-
-if(PK_ENABLE_MIMALLOC)
-    message(">> Fetching mimalloc")
-    include(FetchContent)
-    
-    FetchContent_Declare(
-        mimalloc
-        GIT_REPOSITORY https://github.com/microsoft/mimalloc.git
-        GIT_TAG        v3.1.5
-    )
-
-    set(MI_OVERRIDE OFF CACHE BOOL "" FORCE)
-    set(MI_NO_USE_CXX ON CACHE BOOL "" FORCE)
-    set(MI_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-    set(MI_BUILD_OBJECT OFF CACHE BOOL "" FORCE)
-    set(MI_BUILD_STATIC ON CACHE BOOL "" FORCE)
-    set(MI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(mimalloc)
-    include_directories(${mimalloc_SOURCE_DIR}/include)
-
-    add_definitions(-DPK_ENABLE_MIMALLOC=1)
-else()
-    add_definitions(-DPK_ENABLE_MIMALLOC=0)
-endif()
-
-
-if(PK_BUILD_MODULE_LZ4)
-    add_subdirectory(3rd/lz4)
-    add_definitions(-DPK_BUILD_MODULE_LZ4)
-endif()
-
-if(PK_BUILD_MODULE_CUTE_PNG)
-    add_subdirectory(3rd/cute_png)
-    add_definitions(-DPK_BUILD_MODULE_CUTE_PNG)
-endif()
-
-if(PK_BUILD_MODULE_MSGPACK)
-    add_subdirectory(3rd/msgpack)
-    add_definitions(-DPK_BUILD_MODULE_MSGPACK)
 endif()
 
 if(PK_BUILD_MODULE_PERIPHERY)
@@ -174,23 +141,31 @@ if(PK_BUILD_WITH_UNITY)
 endif()
 
 ############################################
-if(PK_BUILD_MODULE_LZ4)
-    target_link_libraries(${PROJECT_NAME} lz4)
-endif()
-
-if(PK_BUILD_MODULE_CUTE_PNG)
-    target_link_libraries(${PROJECT_NAME} cute_png)
-endif()
-
-if(PK_BUILD_MODULE_MSGPACK)
-    target_link_libraries(${PROJECT_NAME} msgpack)
-endif()
-
 if(PK_BUILD_MODULE_PERIPHERY)
     target_link_libraries(${PROJECT_NAME} periphery-ffi)
 endif()
 ############################################
 
-if(PK_ENABLE_MIMALLOC)
-    target_link_libraries(${PROJECT_NAME} mimalloc-static)
+if(PK_BUILD_MATH_TESTS)
+    enable_testing()
+    # Compile the kernels directly so the test also works with DLL builds that
+    # intentionally do not export the internal dmath symbols.
+    set(DMATH_TEST_SOURCES src2/test_dmath.c src/common/dmath.c
+                           src/common/dmath_zig.c src/common/dmath_openlibm.c)
+    add_executable(test_dmath ${DMATH_TEST_SOURCES})
+    add_executable(test_dmath_soft_sqrt ${DMATH_TEST_SOURCES})
+    target_compile_definitions(test_dmath_soft_sqrt PRIVATE PK_DMATH_SOFT_SQRT=1)
+    if(UNIX)
+        target_link_libraries(test_dmath m)
+        target_link_libraries(test_dmath_soft_sqrt m)
+    endif()
+    set(DMATH_CASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/dmath/cases)
+    foreach(function isfinite isinf isnan isnormal fabs copysign fmin fmax
+                     ceil floor trunc modf fmod sqrt cbrt exp exp2 exp10 pow
+                     log log2 log10 log_base sin cos tan sincos asin acos atan atan2)
+        add_test(NAME dmath.${function}
+                 COMMAND test_dmath --cases ${DMATH_CASE_DIR} ${function})
+    endforeach()
+    add_test(NAME dmath.sqrt_software
+             COMMAND test_dmath_soft_sqrt --cases ${DMATH_CASE_DIR} sqrt)
 endif()

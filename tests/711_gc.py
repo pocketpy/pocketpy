@@ -14,8 +14,16 @@ create_garbage()
 create_garbage()
 c = create_garbage()
 
-assert gc.is_tracked(c) == True
-gc.untrack(c)
-assert gc.is_tracked(c) == False
-gc.track(c)
-assert gc.is_tracked(c) == True
+assert not hasattr(gc, 'untrack')
+assert not hasattr(gc, 'track')
+assert gc.is_tracked(c)
+assert gc.is_tracked(c[0])
+assert not gc.is_tracked(1)
+
+# A list of integers can later hold the only reference to another list.
+items = [0]
+gc.collect()
+items[0] = [1, 2, 3]
+gc.collect()
+junk = [[9] * 4 for _ in range(1000)]  # Reuse any freed list storage.
+assert items[0] == [1, 2, 3]

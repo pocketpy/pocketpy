@@ -9,35 +9,6 @@
 #include "pocketpy/common/threads.h"
 #include <time.h>
 
-#define DEF_TVALUE_METHODS(T, Field)                                                               \
-    static bool TValue_##T##__new__(int argc, py_Ref argv) {                                       \
-        PY_CHECK_ARGC(2);                                                                          \
-        PY_CHECK_ARG_TYPE(0, tp_type);                                                             \
-        PY_CHECK_ARG_TYPE(1, tp_##T);                                                              \
-        *py_retval() = (py_TValue){                                                                \
-            .type = py_totype(&argv[0]),                                                           \
-            .is_ptr = false,                                                                       \
-            .Field = py_to##T(&argv[1]),                                                           \
-        };                                                                                         \
-        return true;                                                                               \
-    }                                                                                              \
-    static bool TValue_##T##_value(int argc, py_Ref argv) {                                        \
-        PY_CHECK_ARGC(1);                                                                          \
-        py_new##T(py_retval(), argv->Field);                                                       \
-        return true;                                                                               \
-    }                                                                                              \
-    static bool TValue_##T##__repr__(int argc, py_Ref argv) {                                      \
-        PY_CHECK_ARGC(1);                                                                          \
-        py_newstr(py_retval(), "<TValue_" #T " object>");                                          \
-        return true;                                                                               \
-    }
-
-DEF_TVALUE_METHODS(int, _i64)
-DEF_TVALUE_METHODS(float, _f64)
-DEF_TVALUE_METHODS(vec2, _vec2)
-DEF_TVALUE_METHODS(vec2i, _vec2i)
-
-
 static bool pkpy_memory_usage(int argc, py_Ref argv) {
     PY_CHECK_ARGC(0);
     ManagedHeap* heap = &pk_current_vm->heap;
@@ -131,14 +102,14 @@ typedef struct {
 
 static void ComputeThreadJobCall__dtor(void* arg) {
     ComputeThreadJobCall* self = arg;
-    PK_FREE(self->eval_src);
-    PK_FREE(self->args_data);
-    PK_FREE(self->kwargs_data);
+    py_free(self->eval_src);
+    py_free(self->args_data);
+    py_free(self->kwargs_data);
 }
 
 static void ComputeThreadJobExec__dtor(void* arg) {
     ComputeThreadJobExec* self = arg;
-    PK_FREE(self->source);
+    py_free(self->source);
 }
 
 typedef struct c11_ComputeThread {
@@ -157,7 +128,7 @@ static void
     c11_ComputeThread__reset_job(c11_ComputeThread* self, void* job, void (*job_dtor)(void*)) {
     if(self->job) {
         self->job_dtor(self->job);
-        PK_FREE(self->job);
+        py_free(self->job);
     }
     self->job = job;
     self->job_dtor = job_dtor;
@@ -170,20 +141,20 @@ static void c11_ComputeThread__dtor(c11_ComputeThread* self) {
         c11__abort("ComputeThread(%d) is not done yet!! But the object was deleted.",
                    self->vm_index);
     }
-    if(self->last_retval_data) PK_FREE(self->last_retval_data);
-    if(self->last_error) PK_FREE(self->last_error);
+    if(self->last_retval_data) py_free(self->last_retval_data);
+    if(self->last_error) py_free(self->last_error);
     c11_ComputeThread__reset_job(self, NULL, NULL);
     _pk_compute_thread_flags[self->vm_index] = false;
 }
 
 static void c11_ComputeThread__on_job_begin(c11_ComputeThread* self) {
     if(self->last_retval_data) {
-        PK_FREE(self->last_retval_data);
+        py_free(self->last_retval_data);
         self->last_retval_data = NULL;
         self->last_retval_size = 0;
     }
     if(self->last_error) {
-        PK_FREE(self->last_error);
+        py_free(self->last_error);
         self->last_error = NULL;
     }
     py_switchvm(self->vm_index);
@@ -321,7 +292,7 @@ static bool ComputeThread_submit_exec(int argc, py_Ref argv) {
     PY_CHECK_ARG_TYPE(1, tp_str);
     const char* source = py_tostr(py_arg(1));
     /**************************/
-    ComputeThreadJobExec* job = PK_MALLOC(sizeof(ComputeThreadJobExec));
+    ComputeThreadJobExec* job = py_malloc(sizeof(ComputeThreadJobExec));
     job->self = self;
     job->source = c11_strdup(source);
     job->mode = EXEC_MODE;
@@ -344,7 +315,7 @@ static bool ComputeThread_submit_eval(int argc, py_Ref argv) {
     PY_CHECK_ARG_TYPE(1, tp_str);
     const char* source = py_tostr(py_arg(1));
     /**************************/
-    ComputeThreadJobExec* job = PK_MALLOC(sizeof(ComputeThreadJobExec));
+    ComputeThreadJobExec* job = py_malloc(sizeof(ComputeThreadJobExec));
     job->self = self;
     job->source = c11_strdup(source);
     job->mode = EVAL_MODE;
@@ -378,7 +349,7 @@ static bool ComputeThread_submit_call(int argc, py_Ref argv) {
     int kwargs_size;
     unsigned char* kwargs_data = py_tobytes(py_retval(), &kwargs_size);
     /**************************/
-    ComputeThreadJobCall* job = PK_MALLOC(sizeof(ComputeThreadJobCall));
+    ComputeThreadJobCall* job = py_malloc(sizeof(ComputeThreadJobCall));
     job->self = self;
     job->eval_src = c11_strdup(eval_src);
     job->args_data = c11_memdup(args_data, args_size);
@@ -422,7 +393,7 @@ __ERROR:
     py_switchvm(old_vm_index);
     atomic_store(&self->is_done, true);
     RuntimeError("c11_ComputeThread__exec_blocked() failed:\n%s", err);
-    PK_FREE(err);
+    py_free(err);
     return false;
 }
 
@@ -510,37 +481,6 @@ static bool pkpy_profiler_report(int argc, py_Ref argv) {
 void pk__add_module_pkpy() {
     py_Ref mod = py_newmodule("pkpy");
 
-    py_Type ttype;
-    py_Ref TValue_dict = py_pushtmp();
-    py_newdict(TValue_dict);
-
-    ttype = pk_newtype("TValue_int", tp_object, mod, NULL, false, false);
-    py_bindmagic(ttype, __new__, TValue_int__new__);
-    py_bindmagic(ttype, __repr__, TValue_int__repr__);
-    py_bindproperty(ttype, "value", TValue_int_value, NULL);
-    py_dict_setitem(TValue_dict, py_tpobject(tp_int), py_tpobject(ttype));
-
-    ttype = pk_newtype("TValue_float", tp_object, mod, NULL, false, false);
-    py_bindmagic(ttype, __new__, TValue_float__new__);
-    py_bindmagic(ttype, __repr__, TValue_float__repr__);
-    py_bindproperty(ttype, "value", TValue_float_value, NULL);
-    py_dict_setitem(TValue_dict, py_tpobject(tp_float), py_tpobject(ttype));
-
-    ttype = pk_newtype("TValue_vec2", tp_object, mod, NULL, false, false);
-    py_bindmagic(ttype, __new__, TValue_vec2__new__);
-    py_bindmagic(ttype, __repr__, TValue_vec2__repr__);
-    py_bindproperty(ttype, "value", TValue_vec2_value, NULL);
-    py_dict_setitem(TValue_dict, py_tpobject(tp_vec2), py_tpobject(ttype));
-
-    ttype = pk_newtype("TValue_vec2i", tp_object, mod, NULL, false, false);
-    py_bindmagic(ttype, __new__, TValue_vec2i__new__);
-    py_bindmagic(ttype, __repr__, TValue_vec2i__repr__);
-    py_bindproperty(ttype, "value", TValue_vec2i_value, NULL);
-    py_dict_setitem(TValue_dict, py_tpobject(tp_vec2i), py_tpobject(ttype));
-
-    py_setdict(mod, py_name("TValue"), TValue_dict);
-    py_pop();
-
     py_bindfunc(mod, "memory_usage", pkpy_memory_usage);
     py_bindfunc(mod, "memory_usage_info", pkpy_memory_usage_info);
 
@@ -569,5 +509,3 @@ void pk__add_module_pkpy() {
     pkpy_configmacros_add(configmacros, "PK_GC_MIN_THRESHOLD", PK_GC_MIN_THRESHOLD);
     pkpy_configmacros_add(configmacros, "PK_VM_STACK_SIZE", PK_VM_STACK_SIZE);
 }
-
-#undef DEF_TVALUE_METHODS

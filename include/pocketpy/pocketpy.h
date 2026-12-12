@@ -87,6 +87,17 @@ typedef struct py_Callbacks {
 typedef struct py_AppCallbacks {
     void (*on_vm_ctor)(int index);
     void (*on_vm_dtor)(int index);
+    /// Debugger callbacks default to DAP when PK_ENABLE_OS is enabled, otherwise NULL.
+    PY_MAYBENULL void (*debugger_waitforattach)(const char* hostname, unsigned short port);
+    /// 0: detached, 1: attached and running user code, 2: attached and running debugger code.
+    PY_MAYBENULL int (*debugger_status)();
+    PY_MAYBENULL void (*debugger_exceptionbreakpoint)(py_Ref exc);
+    PY_MAYBENULL void (*debugger_exit)(int code);
+    /// Allocators shared by all VMs; default to the C standard library.
+    /// Set all three before the first allocation and keep them until all memory is freed.
+    void* (*malloc)(size_t size);
+    void* (*realloc)(void* ptr, size_t size);
+    void (*free)(void* ptr);
 } py_AppCallbacks;
 
 /// Native function signature.
@@ -134,11 +145,11 @@ PK_API void py_sys_settrace(py_TraceFunc func, bool reset);
 /// Invoke the garbage collector.
 PK_API int py_gc_collect();
 
-/// Wrapper for `PK_MALLOC(size)`.
+/// Allocate memory through the application-level malloc callback.
 PK_API void* py_malloc(size_t size);
-/// Wrapper for `PK_REALLOC(ptr, size)`.
+/// Reallocate memory through the application-level realloc callback.
 PK_API void* py_realloc(void* ptr, size_t size);
-/// Wrapper for `PK_FREE(ptr)`.
+/// Free memory through the application-level free callback.
 PK_API void py_free(void* ptr);
 
 /// A shorthand for `True`.
@@ -206,7 +217,10 @@ PK_API bool py_smarteval(const char* source, py_Ref module, ...) PY_RAISE PY_RET
 
 /// Create an `int` object.
 PK_API void py_newint(py_OutRef, py_i64);
-/// Create a trivial value object.
+/// Create a trivial value object from the first `size` (<= 16) bytes of `data`.
+/// Every byte of `out` is set: what `data` does not fill is zero, `extra` included,
+/// so equal values are equal byte for byte, in memory and once pickled.
+/// To tag the value through `extra`, set it after this call.
 PK_API void py_newtrivial(py_OutRef out, py_Type type, void* data, int size);
 /// Create a `float` object.
 PK_API void py_newfloat(py_OutRef, py_f64);
@@ -669,17 +683,18 @@ PK_API bool StopIteration() PY_RAISE;
 
 /************* Debugger *************/
 
-#if PK_ENABLE_OS
-PK_API void py_debugger_waitforattach(const char* hostname, unsigned short port);
-PK_API int py_debugger_status();
-PK_API void py_debugger_exceptionbreakpoint(py_Ref exc);
-PK_API void py_debugger_exit(int code);
-#else
-#define py_debugger_waitforattach(hostname, port)
-#define py_debugger_status() 0
-#define py_debugger_exceptionbreakpoint(exc)
-#define py_debugger_exit(code)
-#endif
+#define py_debugger_waitforattach(hostname, port) \
+    (py_appcallbacks()->debugger_waitforattach \
+         ? py_appcallbacks()->debugger_waitforattach((hostname), (port)) \
+         : (void)0)
+#define py_debugger_status() \
+    (py_appcallbacks()->debugger_status ? py_appcallbacks()->debugger_status() : 0)
+#define py_debugger_exceptionbreakpoint(exc) \
+    (py_appcallbacks()->debugger_exceptionbreakpoint \
+         ? py_appcallbacks()->debugger_exceptionbreakpoint((exc)) \
+         : (void)0)
+#define py_debugger_exit(code) \
+    (py_appcallbacks()->debugger_exit ? py_appcallbacks()->debugger_exit((code)) : (void)0)
 
 /************* PyTuple *************/
 

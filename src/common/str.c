@@ -10,7 +10,7 @@
 c11_string* c11_string__new(const char* data) { return c11_string__new2(data, strlen(data)); }
 
 c11_string* c11_string__new2(const char* data, int size) {
-    c11_string* retval = PK_MALLOC(sizeof(c11_string) + size + 1);
+    c11_string* retval = py_malloc(sizeof(c11_string) + size + 1);
     c11_string__ctor2(retval, data, size);
     return retval;
 }
@@ -45,12 +45,12 @@ void c11_string__ctor3(c11_string* self, int size) {
 
 c11_string* c11_string__copy(c11_string* self) {
     int total_size = sizeof(c11_string) + self->size + 1;
-    c11_string* retval = PK_MALLOC(total_size);
+    c11_string* retval = py_malloc(total_size);
     memcpy(retval, self, total_size);
     return retval;
 }
 
-void c11_string__delete(c11_string* self) { PK_FREE(self); }
+void c11_string__delete(c11_string* self) { py_free(self); }
 
 c11_sv c11_string__sv(c11_string* self) { return (c11_sv){self->data, self->size}; }
 
@@ -66,6 +66,18 @@ c11_string* c11_sv__replace(c11_sv self, char old, char new_) {
 c11_string* c11_sv__replace2(c11_sv self, c11_sv old, c11_sv new_) {
     c11_sbuf buf;
     c11_sbuf__ctor(&buf);
+    if(old.size == 0) {
+        // insert new_ before every character and at the end
+        int i = 0;
+        while(i < self.size) {
+            int n = c11__u8_header(self.data[i], false);
+            c11_sbuf__write_sv(&buf, new_);
+            c11_sbuf__write_sv(&buf, (c11_sv){self.data + i, n});
+            i += n;
+        }
+        c11_sbuf__write_sv(&buf, new_);
+        return c11_sbuf__submit(&buf);
+    }
     int start = 0;
     while(true) {
         int i = c11_sv__index2(self, old, start);
@@ -168,7 +180,7 @@ int c11_sv__index2(c11_sv self, c11_sv sub, int start) {
 }
 
 int c11_sv__count(c11_sv self, c11_sv sub) {
-    if(sub.size == 0) return self.size + 1;
+    if(sub.size == 0) return c11_sv__u8_length(self) + 1;
     int cnt = 0;
     int start = 0;
     while(true) {
@@ -412,14 +424,14 @@ int c11__u32_to_u8(uint32_t utf32_char, char utf8_output[4]) {
 
 char* c11_strdup(const char* str) {
     int len = strlen(str);
-    char* dst = PK_MALLOC(len + 1);
+    char* dst = py_malloc(len + 1);
     memcpy(dst, str, len);
     dst[len] = '\0';
     return dst;
 }
 
 unsigned char* c11_memdup(const unsigned char* src, int size) {
-    unsigned char* dst = PK_MALLOC(size);
+    unsigned char* dst = py_malloc(size);
     memcpy(dst, src, size);
     return dst;
 }
