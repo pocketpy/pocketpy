@@ -135,7 +135,7 @@ static bool list__getitem__(int argc, py_Ref argv) {
     List* self = py_touserdata(py_arg(0));
     py_Ref _1 = py_arg(1);
     if(_1->type == tp_int) {
-        int index = py_toint(py_arg(1));
+        py_i64 index = py_toint(py_arg(1));
         if(!pk__normalize_index(&index, self->length)) return false;
         *py_retval() = c11__getitem(py_TValue, self, index);
         return true;
@@ -158,7 +158,7 @@ static bool list__setitem__(int argc, py_Ref argv) {
     PY_CHECK_ARGC(3);
     PY_CHECK_ARG_TYPE(1, tp_int);
     List* self = py_touserdata(py_arg(0));
-    int index = py_toint(py_arg(1));
+    py_i64 index = py_toint(py_arg(1));
     if(!pk__normalize_index(&index, self->length)) return false;
     c11__setitem(py_TValue, self, index, *py_arg(2));
     py_newnone(py_retval());
@@ -187,7 +187,7 @@ static bool list__delitem__(int argc, py_Ref argv) {
     }
 
     PY_CHECK_ARG_TYPE(1, tp_int);
-    int index = py_toint(py_arg(1));
+    py_i64 index = py_toint(py_arg(1));
     if(!pk__normalize_index(&index, self->length)) return false;
     c11_vector__erase(py_TValue, self, index);
     py_newnone(py_retval());
@@ -354,7 +354,7 @@ static bool list_remove(int argc, py_Ref argv) {
 }
 
 static bool list_pop(int argc, py_Ref argv) {
-    int index;
+    py_i64 index;
     if(argc == 1) {
         index = -1;
     } else if(argc == 2) {
@@ -375,7 +375,7 @@ static bool list_insert(int argc, py_Ref argv) {
     PY_CHECK_ARGC(3);
     PY_CHECK_ARG_TYPE(1, tp_int);
     List* self = py_touserdata(py_arg(0));
-    int index = py_toint(py_arg(1));
+    py_i64 index = py_toint(py_arg(1));
     if(index < 0) index += self->length;
     if(index < 0) index = 0;
     if(index > self->length) index = self->length;

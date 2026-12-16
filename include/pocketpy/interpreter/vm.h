@@ -90,7 +90,7 @@ bool pk__parse_int_slice(py_Ref slice,
                          int* restrict start,
                          int* restrict stop,
                          int* restrict step);
-bool pk__normalize_index(int* index, int length);
+bool pk__normalize_index(py_i64* index, int length);
 
 bool pk__object_new(int argc, py_Ref argv);
 
