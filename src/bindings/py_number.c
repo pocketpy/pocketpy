@@ -128,28 +128,23 @@ static bool number__pow__(int argc, py_Ref argv) {
     return true;
 }
 
-static py_i64 i64_abs(py_i64 x) { return x < 0 ? -x : x; }
-
 py_i64 cpy312__int_floordiv(py_i64 a, py_i64 b) {
     assert(b != 0);
-    if(a == 0) return 0;
-    if((a < 0) == (b < 0)) {
-        return i64_abs(a) / i64_abs(b);
-    } else {
-        return -1 - (i64_abs(a) - 1) / i64_abs(b);
-    }
+    // `INT64_MIN / -1` overflows (and traps on some CPUs); wrap around like `-a` does
+    if(b == -1) return (py_i64)(0 - (uint64_t)a);
+    py_i64 q = a / b;
+    // C rounds towards zero, round towards negative infinity instead
+    if(a % b != 0 && (a < 0) != (b < 0)) q -= 1;
+    return q;
 }
 
 py_i64 cpy312__int_mod(py_i64 a, py_i64 b) {
     assert(b != 0);
-    if(a == 0) return 0;
-    py_i64 res;
-    if((a < 0) == (b < 0)) {
-        res = i64_abs(a) % i64_abs(b);
-    } else {
-        res = i64_abs(b) - 1 - (i64_abs(a) - 1) % i64_abs(b);
-    }
-    return b < 0 ? -res : res;
+    if(b == -1) return 0;
+    py_i64 r = a % b;
+    // the result takes the sign of the divisor
+    if(r != 0 && (r < 0) != (b < 0)) r += b;
+    return r;
 }
 
 // https://github.com/python/cpython/blob/3.11/Objects/floatobject.c#L677
