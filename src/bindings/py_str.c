@@ -228,7 +228,7 @@ static bool str__getitem__(int argc, py_Ref argv) {
     c11_sv self = c11_string__sv(pk_tostr(&argv[0]));
     py_Ref _1 = py_arg(1);
     if(_1->type == tp_int) {
-        int index = py_toint(py_arg(1));
+        py_i64 index = py_toint(py_arg(1));
         int u8_len = c11_sv__u8_length(self);
         if(!pk__normalize_index(&index, u8_len)) return false;
         c11_sv res = c11_sv__u8_getitem(self, index);
@@ -749,7 +749,7 @@ static bool bytes__getitem__(int argc, py_Ref argv) {
     unsigned char* data = py_tobytes(&argv[0], &size);
     py_Ref _1 = py_arg(1);
     if(_1->type == tp_int) {
-        int index = py_toint(_1);
+        py_i64 index = py_toint(_1);
         if(!pk__normalize_index(&index, size)) return false;
         py_newint(py_retval(), data[index]);
         return true;

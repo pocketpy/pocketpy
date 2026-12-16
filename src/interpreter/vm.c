@@ -328,9 +328,10 @@ void VM__pop_frame(VM* self) {
     self->recursion_depth--;
 }
 
-static void _clip_int(int* value, int min, int max) {
-    if(*value < min) *value = min;
-    if(*value > max) *value = max;
+static int _clip_int(py_i64 value, int min, int max) {
+    if(value < min) return min;
+    if(value > max) return max;
+    return (int)value;
 }
 
 bool pk__parse_int_slice(py_Ref slice,
@@ -339,7 +340,7 @@ bool pk__parse_int_slice(py_Ref slice,
                          int* restrict stop,
                          int* restrict step) {
     if(py_isint(slice)) {
-        int index = py_toint(slice);
+        py_i64 index = py_toint(slice);
         bool ok = pk__normalize_index(&index, length);
         if(!ok) return false;
         *start = index;
@@ -358,7 +359,9 @@ bool pk__parse_int_slice(py_Ref slice,
         *step = 1;
     else {
         if(!py_checkint(s_step)) return false;
-        *step = py_toint(s_step);
+        // any step with abs(step) >= length selects at most one item
+        int limit = length > 0 ? length : 1;
+        *step = _clip_int(py_toint(s_step), -limit, limit);
     }
     if(*step == 0) return ValueError("slice step cannot be zero");
 
@@ -367,42 +370,42 @@ bool pk__parse_int_slice(py_Ref slice,
             *start = 0;
         else {
             if(!py_checkint(s_start)) return false;
-            *start = py_toint(s_start);
-            if(*start < 0) *start += length;
-            _clip_int(start, 0, length);
+            py_i64 value = py_toint(s_start);
+            if(value < 0) value += length;
+            *start = _clip_int(value, 0, length);
         }
         if(py_isnone(s_stop))
             *stop = length;
         else {
             if(!py_checkint(s_stop)) return false;
-            *stop = py_toint(s_stop);
-            if(*stop < 0) *stop += length;
-            _clip_int(stop, 0, length);
+            py_i64 value = py_toint(s_stop);
+            if(value < 0) value += length;
+            *stop = _clip_int(value, 0, length);
         }
     } else {
         if(py_isnone(s_start))
             *start = length - 1;
         else {
             if(!py_checkint(s_start)) return false;
-            *start = py_toint(s_start);
-            if(*start < 0) *start += length;
-            _clip_int(start, -1, length - 1);
+            py_i64 value = py_toint(s_start);
+            if(value < 0) value += length;
+            *start = _clip_int(value, -1, length - 1);
         }
         if(py_isnone(s_stop))
             *stop = -1;
         else {
             if(!py_checkint(s_stop)) return false;
-            *stop = py_toint(s_stop);
-            if(*stop < 0) *stop += length;
-            _clip_int(stop, -1, length - 1);
+            py_i64 value = py_toint(s_stop);
+            if(value < 0) value += length;
+            *stop = _clip_int(value, -1, length - 1);
         }
     }
     return true;
 }
 
-bool pk__normalize_index(int* index, int length) {
+bool pk__normalize_index(py_i64* index, int length) {
     if(*index < 0) *index += length;
-    if(*index < 0 || *index >= length) return IndexError("%d not in [0, %d)", *index, length);
+    if(*index < 0 || *index >= length) return IndexError("%i not in [0, %d)", *index, length);
     return true;
 }
 
