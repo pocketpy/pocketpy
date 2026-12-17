@@ -50,3 +50,12 @@ assert not all([False, False])
 
 assert list(enumerate([1,2,3])) == [(0,1), (1,2), (2,3)]
 assert list(enumerate([1,2,3], 1)) == [(1,1), (2,2), (3,3)]
+# filter() with None keeps the truthy items
+class _Empty:
+    def __len__(self):
+        return 0
+_e = _Empty()
+assert list(filter(None, [0, 1, '', 'a', [], [2], None, False, True, 0.0, _e])) == [1, 'a', [2], True]
+assert list(filter(None, [])) == []
+assert list(filter(None, iter([0, 3, 0]))) == [3]
+assert list(filter(lambda x: x > 1, [1, 2, 3])) == [2, 3]
