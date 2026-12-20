@@ -56,9 +56,14 @@ def map(f, iterable):
         yield f(i)
 
 def filter(f, iterable):
-    for i in iterable:
-        if f(i):
-            yield i
+    if f is None:
+        for i in iterable:
+            if i:
+                yield i
+    else:
+        for i in iterable:
+            if f(i):
+                yield i
 
 class zip:
     def __init__(self, *iterables):
