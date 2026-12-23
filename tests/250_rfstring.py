@@ -67,6 +67,22 @@ assert f'{a:.5f}' == '10.00000'
 assert f'{2.5:.0f}' == '2'
 assert '{:.0f}'.format(2.5) == '2'
 
+# zero padding goes between the sign and the digits
+assert f'{-5:05}' == '-0005'
+assert f'{-5:05d}' == '-0005'
+assert f'{-1.5:05}' == '-01.5'
+assert f'{-1.5:08.2f}' == '-0001.50'
+assert f'{-0.0:06.1f}' == '-000.0'
+assert f'{float("-inf"):08.2f}' == '-0000inf'
+assert f'{-12345:05d}' == '-12345'
+assert '{:05d}'.format(-5) == '-0005'
+assert '{:08.2f}'.format(-1.5) == '-0001.50'
+# an explicit alignment or a string pads as before
+assert f'{-5:0>5}' == '000-5'
+assert f'{-5:0<5}' == '-5000'
+assert f'{-5:5}' == '   -5'
+assert f'{"-5":05}' == '-5000'
+
 b = '123'
 assert f'{b:10}' == '123       '
 assert f'{b:>10}' == '       123'

@@ -1481,6 +1481,7 @@ bool pk_format_object(VM* self, py_Ref val, c11_sv spec) {
     }
 
     char align;
+    bool pad_after_sign = false;
     if(spec.data[0] == '^') {
         align = '^';
         spec = c11_sv__slice(spec, 1);
@@ -1491,7 +1492,10 @@ bool pk_format_object(VM* self, py_Ref val, c11_sv spec) {
         align = '<';
         spec = c11_sv__slice(spec, 1);
     } else {
-        align = (py_isint(val) || py_isfloat(val)) ? '>' : '<';
+        bool is_number = py_isint(val) || py_isfloat(val);
+        align = is_number ? '>' : '<';
+        // zeros go between the sign and the digits: f'{-5:05}' -> '-0005'
+        pad_after_sign = is_number && pad_c == '0';
     }
 
     int dot = c11_sv__index(spec, '.');
@@ -1557,8 +1561,13 @@ bool pk_format_object(VM* self, py_Ref val, c11_sv spec) {
     if(width != -1 && width > length) {
         switch(align) {
             case '>': {
+                c11_sv digits = c11_string__sv(body);
+                if(pad_after_sign && digits.data[0] == '-') {
+                    c11_sbuf__write_char(&buf, '-');
+                    digits = c11_sv__slice(digits, 1);
+                }
                 c11_sbuf__write_pad(&buf, width - length, pad_c);
-                c11_sbuf__write_sv(&buf, c11_string__sv(body));
+                c11_sbuf__write_sv(&buf, digits);
                 break;
             }
             case '<': {
