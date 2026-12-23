@@ -269,6 +269,23 @@ except ValueError:
 assert "{{{}xxx{}x}}".format(1, 2) == "{1xxx2x}"
 assert "{{abc}}".format() == "{abc}"
 
+# test in and not in
+assert "b" in "abc"
+assert "" in "abc"
+assert "d" not in "abc"
+
+for item in [1, None, b"a", ["a"]]:
+    try:
+        item in "abc"
+        exit(1)
+    except TypeError:
+        pass
+    try:
+        item not in "abc"
+        exit(1)
+    except TypeError:
+        pass
+
 # test f-string
 assert f"{1+2}" == "3"
 # assert f"{1, 2, 3}" == "(1, 2, 3)"

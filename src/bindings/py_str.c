@@ -189,14 +189,11 @@ static bool str__rmul__(int argc, py_Ref argv) { return str__mul__(argc, argv); 
 
 static bool str__contains__(int argc, py_Ref argv) {
     PY_CHECK_ARGC(2);
+    PY_CHECK_ARG_TYPE(1, tp_str);
     c11_string* self = pk_tostr(&argv[0]);
-    if(py_arg(1)->type != tp_str) {
-        py_newnotimplemented(py_retval());
-    } else {
-        c11_string* other = pk_tostr(&argv[1]);
-        const char* p = strstr(self->data, other->data);
-        py_newbool(py_retval(), p != NULL);
-    }
+    c11_string* other = pk_tostr(&argv[1]);
+    const char* p = strstr(self->data, other->data);
+    py_newbool(py_retval(), p != NULL);
     return true;
 }
 

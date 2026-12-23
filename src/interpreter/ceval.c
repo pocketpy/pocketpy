@@ -763,7 +763,8 @@ __NEXT_STEP:
                     *THIRD() = *magic;  // [__contains__, a, b]
                     if(!py_vectorcall(1, 0)) goto __ERROR;
                 }
-                bool res = py_tobool(py_retval());
+                int res = py_bool(py_retval());
+                if(res < 0) goto __ERROR;
                 if(byte.arg) res = !res;
                 py_newbool(SP()++, res);
                 DISPATCH();

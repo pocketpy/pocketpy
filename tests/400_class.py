@@ -193,3 +193,18 @@ try:
     exit(1)
 except AttributeError:
     pass
+
+# the result of __contains__ is converted to bool
+class Contains:
+    def __init__(self, result):
+        self.result = result
+    def __contains__(self, item):
+        return self.result
+
+for result in [True, 1, 'a', [0], object()]:
+    assert (0 in Contains(result)) is True
+    assert (0 not in Contains(result)) is False
+
+for result in [False, 0, 0.0, '', [], None]:
+    assert (0 in Contains(result)) is False
+    assert (0 not in Contains(result)) is True
