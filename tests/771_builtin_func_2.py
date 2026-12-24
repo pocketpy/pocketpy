@@ -249,6 +249,15 @@ assert max(1, 2, 3) == 3
 assert max([1, 2]) == 2
 assert max([1, 2, 3], key=lambda x: -x) == 1
 
+assert min('apple', 'grape', key=len) == 'apple'
+assert max('apple', 'grape', key=len) == 'apple'
+assert min('apple', 'fig', key=len) == 'fig'
+assert max('fig', 'apple', key=len) == 'apple'
+assert type(min(1, 1.0)) is int
+assert type(min(1.0, 1)) is float
+assert type(max(1, 1.0)) is int
+assert type(max(1.0, 1)) is float
+
 assert min([
     (3, 1),
     (1, 2),

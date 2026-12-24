@@ -18,7 +18,7 @@ def enumerate(iterable, start=0):
 
 def __minmax_reduce(op, args):
     if len(args) == 2:  # min(1, 2)
-        return args[0] if op(args[0], args[1]) else args[1]
+        return args[1] if op(args[1], args[0]) else args[0]
     if len(args) == 0:  # min()
         raise TypeError('expected 1 arguments, got 0')
     if len(args) == 1:  # min([1, 2, 3, 4]) -> min(1, 2, 3, 4)
