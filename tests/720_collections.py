@@ -12,6 +12,19 @@ a = defaultdict(list)
 a['1'].append(1)
 assert a == {'1': [1]}
 
+a['second'].append(2)
+copied = a.copy()
+assert type(copied) is defaultdict
+assert copied.default_factory is list
+assert list(copied.items()) == list(a.items())
+assert copied['1'] is a['1']
+assert copied['new'] == []
+assert 'new' not in a
+
+empty = defaultdict(int).copy()
+assert empty == {}
+assert empty.default_factory is int
+
 q = deque()
 q.append(1)
 q.append(2)
