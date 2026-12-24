@@ -1,4 +1,4 @@
-from cmath import isclose, sqrt, nan, inf, nanj, infj, log
+from cmath import isclose, sqrt, nan, inf, nanj, infj, log, log10
 import math
 
 c1 = complex(3, 4)
@@ -50,3 +50,5 @@ assert repr(-infj) == '(-0.0-infj)', -infj
 
 assert math.log(1) == 0.0
 assert isclose(log(10+5j), 2.4141568686511508+0.4636476090008061j)
+assert isclose(log(2j, 2), (1+2.266180070913597j))
+assert isclose(log10(-10j), (1-0.6821881769209206j))
