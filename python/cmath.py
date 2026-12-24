@@ -114,7 +114,7 @@ def exp(z: complex):
     return math.exp(z.real) * rect(1, z.imag)
 
 def log(z: complex, base=2.718281828459045):
-    return math.log(z.__abs__(), base) + phase(z) * 1j
+    return math.log(z.__abs__(), base) + (phase(z) / math.log(base)) * 1j
 
 def log10(z: complex):
     return log(z, 10)
