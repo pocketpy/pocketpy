@@ -50,6 +50,7 @@ class partial:
         self.kwargs = kwargs
 
     def __call__(self, *args, **kwargs):
-        kwargs.update(self.kwargs)
-        return self.f(*self.args, *args, **kwargs)
+        merged_kwargs = self.kwargs.copy()
+        merged_kwargs.update(kwargs)
+        return self.f(*self.args, *args, **merged_kwargs)
 
