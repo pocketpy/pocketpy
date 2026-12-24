@@ -88,10 +88,14 @@ class deque[T]:
         return n
     
     def extend(self, iterable: Iterable[T]):
+        if iterable is self:
+            iterable = list(self)
         for x in iterable:
             self.append(x)
 
     def extendleft(self, iterable: Iterable[T]):
+        if iterable is self:
+            iterable = list(self)
         for x in iterable:
             self.appendleft(x)
     
