@@ -5,6 +5,13 @@ assert 'testing' <= 'test' + 'ing2'
 assert 'testing5' > 'test' + 'ing1'
 assert 'testing5' >= 'test' + 'ing1'
 
+# test string containment with embedded null bytes
+assert 'b' in '\0b'
+assert '\0' in 'a\0b'
+assert 'ab' not in 'a\0b'
+assert '' in '\0b'
+assert 'c' not in '\0b'
+
 # test + *=
 assert 'abc' + 'def' == 'abcdef'
 assert 'abc' * 3 == 'abcabcabc'
