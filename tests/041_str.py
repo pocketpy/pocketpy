@@ -280,3 +280,11 @@ assert f"{(1, 2, 3)}" == "(1, 2, 3)"
 
 assert id('1' * 16) is not None
 assert id('1' * 15) is None
+
+# repeat count that does not fit the string size raises instead of crashing
+try:
+    'A' * 0x2000000000
+    exit(1)
+except ValueError:
+    pass
+assert '' * 0x2000000000 == ''

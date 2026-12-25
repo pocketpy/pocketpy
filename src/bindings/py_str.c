@@ -7,6 +7,7 @@
 #include "pocketpy/common/sstream.h"
 #include "pocketpy/interpreter/bindings.h"
 #include <stdbool.h>
+#include <limits.h>
 
 c11_string* pk_tostr(py_Ref self) {
     assert(self->type == tp_str);
@@ -173,11 +174,14 @@ static bool str__mul__(int argc, py_Ref argv) {
         py_newnotimplemented(py_retval());
     } else {
         py_i64 n = py_toint(py_arg(1));
-        if(n <= 0) {
+        if(n <= 0 || self->size == 0) {
             py_newstr(py_retval(), "");
+        } else if(n > INT_MAX / self->size) {
+            return ValueError("string is too long");
         } else {
-            char* p = py_newstrn(py_retval(), self->size * n);
-            for(int i = 0; i < n; i++) {
+            int count = (int)n;
+            char* p = py_newstrn(py_retval(), self->size * count);
+            for(int i = 0; i < count; i++) {
                 memcpy(p + i * self->size, self->data, self->size);
             }
         }
