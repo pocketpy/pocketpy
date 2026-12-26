@@ -23,7 +23,7 @@ class defaultdict(dict):
         return f"defaultdict({self.default_factory}, {super().__repr__()})"
 
     def copy(self):
-        return defaultdict(self.default_factory, self)
+        return defaultdict(self.default_factory, list(self.items()))
 
 
 class deque[T]:
