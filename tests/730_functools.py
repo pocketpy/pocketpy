@@ -54,3 +54,23 @@ assert test_f(3) == 3 and miss_keys == [1, 2, 3, 4, 3, 5]
 # [2, 5, 3]
 assert test_f(1) == 1 and miss_keys == [1, 2, 3, 4, 3, 5, 1]
 # [5, 3, 1]
+
+# Reusing a decorator keeps each function's cached results and eviction separate.
+decorate = lru_cache(maxsize=1)
+cache_calls = []
+
+@decorate
+def increment(n):
+    cache_calls.append(('increment', n))
+    return n + 1
+
+@decorate
+def double(n):
+    cache_calls.append(('double', n))
+    return n * 2
+
+assert increment(3) == 4
+assert double(3) == 6
+assert double(5) == 10
+assert increment(3) == 4
+assert cache_calls == [('increment', 3), ('double', 3), ('double', 5)]
