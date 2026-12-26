@@ -80,6 +80,8 @@ class zip:
         return self
 
     def __next__(self):
+        if not self.iterables:
+            raise StopIteration
         result = []
         for it in self.iterables:
             result.append(next(it))
