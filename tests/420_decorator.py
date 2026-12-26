@@ -77,3 +77,54 @@ def f():
 
 f()
 assert res == ['w2', 'w1', 'w']
+
+# recursive calls of a nested function go through its decorators
+calls = []
+
+def log(f):
+    def wrapped(n):
+        calls.append(n)
+        return f(n)
+    return wrapped
+
+def nested_one():
+    @log
+    def f(n):
+        return n if n == 0 else f(n - 1)
+    return f(2)
+
+assert nested_one() == 0
+assert calls == [2, 1, 0]
+calls.clear()
+
+def nested_two():
+    @log
+    @log
+    def f(n):
+        return n if n == 0 else f(n - 1)
+    return f(1)
+
+assert nested_two() == 0
+assert calls == [1, 1, 0, 0]
+calls.clear()
+
+def nested_cache():
+    @cache
+    def fib(n):
+        calls.append(n)
+        return n if n < 2 else fib(n - 1) + fib(n - 2)
+    return fib(20)
+
+assert nested_cache() == 6765
+assert len(calls) == 21
+
+# a decorator may return any object
+def nested_replaced():
+    @lambda f: (f, 42)
+    def f():
+        return f
+    return f
+
+raw, value = nested_replaced()
+assert value == 42
+assert raw() == (raw, 42)
