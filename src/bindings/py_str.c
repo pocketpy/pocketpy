@@ -174,9 +174,11 @@ static bool str__mul__(int argc, py_Ref argv) {
         py_newnotimplemented(py_retval());
     } else {
         py_i64 n = py_toint(py_arg(1));
+        // the allocator adds the object header and '\0' to the size as `int`
+        const int max_size = INT_MAX - (int)(sizeof(PyObject) + sizeof(c11_string) + 1);
         if(n <= 0 || self->size == 0) {
             py_newstr(py_retval(), "");
-        } else if(n > INT_MAX / self->size) {
+        } else if(n > max_size / self->size) {
             return ValueError("string is too long");
         } else {
             int count = (int)n;
