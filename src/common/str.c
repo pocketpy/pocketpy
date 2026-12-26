@@ -173,8 +173,11 @@ int c11_sv__index2(c11_sv self, c11_sv sub, int start) {
     if(sub.size == 0) return start;
     int max_end = self.size - sub.size;
     for(int i = start; i <= max_end; i++) {
-        int res = memcmp(self.data + i, sub.data, sub.size);
-        if(res == 0) return i;
+        // jump to the next occurrence of the first byte
+        const char* p = memchr(self.data + i, sub.data[0], max_end - i + 1);
+        if(p == NULL) return -1;
+        i = p - self.data;
+        if(memcmp(p, sub.data, sub.size) == 0) return i;
     }
     return -1;
 }
@@ -334,7 +337,7 @@ bool c11_bytes__eq(c11_bytes* self, c11_bytes* other) {
 }
 
 int c11_sv__cmp(c11_sv self, c11_sv other) {
-    int res = strncmp(self.data, other.data, c11__min(self.size, other.size));
+    int res = memcmp(self.data, other.data, c11__min(self.size, other.size));
     if(res != 0) return res;
     return self.size - other.size;
 }
