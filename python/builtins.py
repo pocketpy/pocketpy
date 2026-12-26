@@ -16,9 +16,14 @@ def enumerate(iterable, start=0):
         yield n, elem
         n += 1
 
-def __minmax_reduce(op, args):
+def __minmax_reduce(op, args, key):
+    # on a tie, the first one wins
     if len(args) == 2:  # min(1, 2)
-        return args[0] if op(args[0], args[1]) else args[1]
+        a, b = args
+        if key is None:
+            return b if op(b, a) else a
+        key_a = key(a)
+        return b if op(key(b), key_a) else a
     if len(args) == 0:  # min()
         raise TypeError('expected 1 arguments, got 0')
     if len(args) == 1:  # min([1, 2, 3, 4]) -> min(1, 2, 3, 4)
@@ -28,22 +33,24 @@ def __minmax_reduce(op, args):
         res = next(args)
     except StopIteration:
         raise ValueError('args is an empty sequence')
-    while True:
-        try:
-            i = next(args)
-        except StopIteration:
-            break
-        if op(i, res):
+    if key is None:
+        for i in args:
+            if op(i, res):
+                res = i
+        return res
+    key_res = key(res)
+    for i in args:
+        key_i = key(i)
+        if op(key_i, key_res):
             res = i
+            key_res = key_i
     return res
 
 def min(*args, key=None):
-    key = key or (lambda x: x)
-    return __minmax_reduce(lambda x,y: key(x)<key(y), args)
+    return __minmax_reduce(lambda x,y: x<y, args, key)
 
 def max(*args, key=None):
-    key = key or (lambda x: x)
-    return __minmax_reduce(lambda x,y: key(x)>key(y), args)
+    return __minmax_reduce(lambda x,y: x>y, args, key)
 
 def sum(iterable):
     res = 0

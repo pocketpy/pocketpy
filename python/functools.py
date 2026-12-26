@@ -11,20 +11,21 @@ class cache:
 class lru_cache:
     def __init__(self, maxsize=128):
         self.maxsize = maxsize
-        self.cache = {}
 
     def __call__(self, f):
+        results = {}
+
         def wrapped(*args):
-            if args in self.cache:
-                res = self.cache.pop(args)
-                self.cache[args] = res
+            if args in results:
+                res = results.pop(args)
+                results[args] = res
                 return res
             
             res = f(*args)
-            if len(self.cache) >= self.maxsize:
-                first_key = next(iter(self.cache))
-                self.cache.pop(first_key)
-            self.cache[args] = res
+            if len(results) >= self.maxsize:
+                first_key = next(iter(results))
+                results.pop(first_key)
+            results[args] = res
             return res
         return wrapped
     

@@ -130,4 +130,6 @@ OPCODE(PUSH_EXCEPTION)
 /**************************/
 OPCODE(FORMAT_STRING)
 /**************************/
+OPCODE(STORE_CLOSURE)
+/**************************/
 #endif

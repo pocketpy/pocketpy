@@ -26,7 +26,14 @@ jobs:
         python scripts/gen_docs.py
         cd docs
         npm install retypeapp -g
-        retype build
+        # Retype has data races and fails randomly on valid docs,
+        # so run it on a single core and retry.
+        for i in 1 2 3 4 5; do
+          rm -rf .retype
+          if taskset -c 0 retype build; then exit 0; fi
+          echo "::warning::retype build failed (attempt $i of 5)"
+        done
+        exit 1
     ###################################################
     - name: Setup emsdk
       uses: mymindstorm/setup-emsdk@v14
