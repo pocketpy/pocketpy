@@ -280,3 +280,20 @@ assert f"{(1, 2, 3)}" == "(1, 2, 3)"
 
 assert id('1' * 16) is not None
 assert id('1' * 15) is None
+
+# repeat count that does not fit the string size raises instead of crashing
+def assert_repeat_too_long(s, n):
+    try:
+        s * n
+    except ValueError:
+        return
+    exit(1)
+
+assert_repeat_too_long('A', 0x2000000000)
+assert_repeat_too_long('A', 2 ** 32 + 3)
+# fits in `int` by itself, but not with the object header
+assert_repeat_too_long('A', 0x7fffffff)
+assert_repeat_too_long('A', 0x7fffffff - 12)
+assert_repeat_too_long('AB', 0x3fffffff)
+assert_repeat_too_long(0x7fffffff, 'A')
+assert '' * 0x2000000000 == ''
