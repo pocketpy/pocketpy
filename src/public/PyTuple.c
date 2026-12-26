@@ -94,7 +94,7 @@ static bool tuple__getitem__(int argc, py_Ref argv) {
     int length = py_tuple_len(argv);
     py_Ref _1 = py_arg(1);
     if(_1->type == tp_int) {
-        int index = py_toint(py_arg(1));
+        py_i64 index = py_toint(py_arg(1));
         if(!pk__normalize_index(&index, length)) return false;
         *py_retval() = *py_getslot(argv, index);
         return true;
