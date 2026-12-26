@@ -11,11 +11,16 @@ def Counter[T](iterable: Iterable[T]):
 
 
 class defaultdict(dict):
-    def __init__(self, default_factory, *args):
-        super().__init__(*args)
+    def __init__(self, *args):
+        default_factory = args[0] if args else None
+        if default_factory is not None and not callable(default_factory):
+            raise TypeError('first argument must be callable or None')
+        super().__init__(*args[1:])
         self.default_factory = default_factory
 
     def __missing__(self, key):
+        if self.default_factory is None:
+            raise KeyError(key)
         self[key] = self.default_factory()
         return self[key]
 
