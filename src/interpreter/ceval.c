@@ -226,6 +226,15 @@ __NEXT_STEP:
             SP()++;
             DISPATCH();
         }
+        case OP_STORE_CLOSURE: {
+            // [f, obj] -> [obj], f.closure[name] = obj
+            Function* ud = py_touserdata(SECOND());
+            assert(ud->closure != NULL);
+            NameDict__set(ud->closure, co_names[byte.arg], TOP());
+            *SECOND() = *TOP();
+            POP();
+            DISPATCH();
+        }
         case OP_LOAD_NULL:
             py_newnil(SP()++);
             DISPATCH();
