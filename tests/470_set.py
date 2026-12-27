@@ -47,6 +47,10 @@ assert a.intersection({2, 3, 4}) == {2, 3}
 assert a.difference({2, 3, 4}) == {1}
 assert a.symmetric_difference({2, 3, 4}) == {1, 4}
 
+assert {1, 2}.symmetric_difference(iter([2, 3, 3])) == {1, 3}
+assert {1, 2}.symmetric_difference(iter([])) == {1, 2}
+assert set().symmetric_difference(iter([3, 3])) == {3}
+
 assert a | {2, 3, 4} == {1, 2, 3, 4}
 assert a & {2, 3, 4} == {2, 3}
 assert a - {2, 3, 4} == {1}
