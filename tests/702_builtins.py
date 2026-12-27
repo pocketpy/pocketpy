@@ -59,3 +59,7 @@ assert list(filter(None, [0, 1, '', 'a', [], [2], None, False, True, 0.0, _e])) 
 assert list(filter(None, [])) == []
 assert list(filter(None, iter([0, 3, 0]))) == [3]
 assert list(filter(lambda x: x > 1, [1, 2, 3])) == [2, 3]
+
+assert next(zip(), None) is None
+assert list(zip([1, 2])) == [(1,), (2,)]
+assert list(zip([1, 2], [3])) == [(1, 3)]
