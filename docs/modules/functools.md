@@ -10,7 +10,7 @@ Helpers for caching calls, reducing a sequence, and pre-filling arguments.
 | API | Behavior |
 | --- | --- |
 | `@cache` | Cache results without a size limit. |
-| `@lru_cache(maxsize=128)` | Keep up to `maxsize` recently used argument tuples. |
+| `@lru_cache(maxsize=128)` | Keep up to `maxsize` recently used argument tuples. Zero or negative values disable caching. |
 | `reduce(function, sequence, initial=...)` | Combine items from left to right. An empty sequence needs an initial value. |
 | `partial(function, *args, **kwargs)` | Store arguments for later calls. |
 
