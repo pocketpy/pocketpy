@@ -10,14 +10,17 @@ time; insertion still moves list elements and can take linear time.
 
 | Function | Result |
 | --- | --- |
-| `bisect_left(a, x, lo=0, hi=None)` | Index before existing entries equal to `x`. |
-| `bisect_right(a, x, lo=0, hi=None)` | Index after existing entries equal to `x`. |
-| `insort_left(a, x, lo=0, hi=None)` | Insert at the left position; return `None`. |
-| `insort_right(a, x, lo=0, hi=None)` | Insert at the right position; return `None`. |
+| `bisect_left(a, x, lo=0, hi=None, key=None)` | Index before existing entries equal to `x`. |
+| `bisect_right(a, x, lo=0, hi=None, key=None)` | Index after existing entries equal to `x`. |
+| `insort_left(a, x, lo=0, hi=None, key=None)` | Insert at the left position; return `None`. |
+| `insort_right(a, x, lo=0, hi=None, key=None)` | Insert at the right position; return `None`. |
 
 `bisect` aliases `bisect_right`; `insort` aliases `insort_right`.
 The search interval is `[lo, hi)`, with `hi=None` meaning `len(a)`.
-Keep those bounds within the list. There is no `key=` parameter.
+Keep those bounds within the list. Pass `key=` to compare records by a field.
+The search functions compare the supplied search value to the keys of list
+elements. The insertion functions also compute the key for the new item and
+insert the original item.
 
 ```python
 from bisect import bisect_left, bisect_right, insort
