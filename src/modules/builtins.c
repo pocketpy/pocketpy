@@ -150,6 +150,18 @@ static bool builtins_divmod(int argc, py_Ref argv) {
     return pk_callmagic(__divmod__, 2, argv);
 }
 
+// Doubles of 2^52 and above in magnitude are integers. False for NaN and infinity.
+static bool can_have_fraction(py_f64 x) { return x > -0x1p52 && x < 0x1p52; }
+
+// Round to the nearest integer, halves away from zero. `can_have_fraction(x)` must be true.
+static py_i64 round_half_away(py_f64 x) {
+    py_i64 i = (py_i64)x;
+    py_f64 frac = x - (py_f64)i;
+    if(frac >= 0.5) return i + 1;
+    if(frac <= -0.5) return i - 1;
+    return i;
+}
+
 static bool builtins_round(int argc, py_Ref argv) {
     py_i64 ndigits;
 
@@ -168,15 +180,28 @@ static bool builtins_round(int argc, py_Ref argv) {
         return true;
     } else if(argv->type == tp_float) {
         py_f64 x = py_tofloat(py_arg(0));
-        py_f64 offset = x >= 0 ? 0.5 : -0.5;
         if(ndigits == -1) {
-            py_newint(py_retval(), (py_i64)(x + offset));
+            if(can_have_fraction(x)) {
+                py_newint(py_retval(), round_half_away(x));
+            } else if(x >= -0x1p63 && x < 0x1p63) {
+                py_newint(py_retval(), (py_i64)x);
+            } else {
+                // same as `math.floor`: a float if the result is not a 64-bit integer
+                py_newfloat(py_retval(), x);
+            }
             return true;
         }
         // py_f64 factor = dmath_exp10(ndigits);
         py_f64 factor = 1.0;
-        for(int i = 0; i < ndigits; i++) factor *= 10.0;
-        py_newfloat(py_retval(), (py_i64)(x * factor + offset) / factor);
+        if(x != 0.0) {
+            for(py_i64 i = 0; i < ndigits && can_have_fraction(x * factor); i++) factor *= 10.0;
+        }
+        if(can_have_fraction(x * factor)) {
+            py_newfloat(py_retval(), round_half_away(x * factor) / factor);
+        } else {
+            // `x` has no digits after the requested one
+            py_newfloat(py_retval(), x);
+        }
         return true;
     }
 
