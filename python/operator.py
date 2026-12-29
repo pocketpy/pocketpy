@@ -50,9 +50,13 @@ def irshift(a, b): a >>= b; return a
 
 class attrgetter:
     def __init__(self, attr):
-        self.attr = attr
+        if not isinstance(attr, str):
+            raise TypeError("attribute name must be a string")
+        self.path = attr.split('.')
     def __call__(self, obj):
-        return getattr(obj, self.attr)
+        for name in self.path:
+            obj = getattr(obj, name)
+        return obj
 
 class itemgetter:
     def __init__(self, item):

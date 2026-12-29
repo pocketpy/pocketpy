@@ -61,3 +61,25 @@ class Person:
 person = Person("Alice", 30)
 res = op.attrgetter('name')(person)
 assert res == "Alice"
+
+class Team:
+    def __init__(self, captain):
+        self.captain = captain
+
+captain_name = op.attrgetter('captain.name')
+assert captain_name(Team(person)) == 'Alice'
+assert captain_name(Team(Person('Bob', 25))) == 'Bob'
+
+missing_raised = False
+try:
+    op.attrgetter('captain.missing')(Team(person))
+except AttributeError:
+    missing_raised = True
+assert missing_raised
+
+invalid_raised = False
+try:
+    op.attrgetter(123)
+except TypeError:
+    invalid_raised = True
+assert invalid_raised

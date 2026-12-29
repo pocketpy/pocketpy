@@ -30,7 +30,8 @@ assert reduce(mul, [2, 3, 4], 1) == 24
 ```
 
 `itemgetter` accepts one key and `attrgetter` accepts one attribute name.
-Multiple keys/names and dotted attribute traversal are not implemented.
+Use a dotted name such as `attrgetter('captain.name')` to read a nested attribute.
+Multiple keys or attribute names are unsupported.
 
 The in-place helpers are `iadd`, `isub`, `imul`, `itruediv`,
 `ifloordiv`, `imod`, `iand`, `ior`, `ixor`, `ilshift`, and
