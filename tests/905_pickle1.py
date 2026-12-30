@@ -83,3 +83,38 @@ assert pkl.loads(pkl.dumps({})) == {}
 class Empty:
 	pass
 assert isinstance(pkl.loads(pkl.dumps(Empty())), Empty)
+
+# malformed headers should raise instead of crashing
+def assert_invalid_header(data, exc_type):
+    try:
+        pkl.loads(data)
+        assert False, 'expected ' + exc_type.__name__
+    except exc_type:
+        pass
+
+for bad in [
+    b'PK',
+    b'PK\x18',
+    b'PK\n\x18',
+    b'PK0',
+    b'PK0\n\x18',
+    b'PK1(int',
+    b'PK\x00(\n0\n',
+    b'PKx(int)\n0\n',
+    b'PK(int)\n0\n',
+    b'PK\nabc\n',
+    b'PK\n\n',
+    b'PK\n0\n',
+    b'PK99999(int)\n0\n',
+    b'PK\n2147483648\n',
+    b'PK\n9999999999999999999\n',
+    b'PK\n99999999999999999999\n',
+    b'PK\n00000000000000000000\n',
+]:
+    assert_invalid_header(bad, ValueError)
+
+assert_invalid_header(
+    b'PK1(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.X)\n0\n',
+    ImportError,
+)
+assert_invalid_header(b'PK00000000000000000001(missing_type)\n0\n', ImportError)
