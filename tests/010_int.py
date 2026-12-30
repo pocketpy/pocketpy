@@ -21,6 +21,22 @@ assert 0b11111111111111111111111111111111 == 4294967295
 assert -0b11111 == -31
 
 # test == != >= <= < >
+assert --4 == 4
+assert ---4 == -4
+assert 1 - --1 == 0
+assert 1---1 == 0
+assert --1.5 == 1.5
+assert ---1.5 == -1.5
+assert -~-4 == -3
+
+# only numbers can be negated
+for code in ["-'a'", "--'a'", "-'1'"]:
+    try:
+        eval(code)
+        exit(1)
+    except (TypeError, AttributeError):
+        pass
+
 assert -1 == -1
 assert -1 != 1
 assert -1 >= -1

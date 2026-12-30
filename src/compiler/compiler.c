@@ -1801,11 +1801,9 @@ static Error* exprUnaryOp(Compiler* self) {
     switch(op) {
         case TK_SUB: {
             // constant fold
-            if(e->vt->is_literal) {
-                LiteralExpr* le = (LiteralExpr*)e;
-                if(le->value->index == TokenValue_I64 || le->value->index == TokenValue_F64) {
-                    le->negated = true;
-                }
+            LiteralExpr* le = e->vt->is_literal ? (LiteralExpr*)e : NULL;
+            if(le && (le->value->index == TokenValue_I64 || le->value->index == TokenValue_F64)) {
+                le->negated = !le->negated;
                 Ctx__s_push(ctx(), e);
             } else {
                 Ctx__s_push(ctx(), (Expr*)UnaryExpr__new(line, e, OP_UNARY_NEGATIVE));
