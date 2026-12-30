@@ -179,6 +179,67 @@ for i in range(10):
         assert e.args[0] == i
 assert a == list(range(10))
 
+# bare raise in a block nested in an except block
+def reraise(kind):
+    trace = []
+    try:
+        try:
+            raise ValueError(kind)
+        except ValueError:
+            if kind == 'for':
+                for i in range(3):
+                    trace.append(i)
+                    if i == 1:
+                        raise
+            elif kind == 'while':
+                while True:
+                    raise
+            elif kind == 'try body':
+                # caught by the inner handler, the outer one goes on
+                try:
+                    raise
+                except ValueError as e:
+                    trace.append(e.args[0])
+                trace.append('after')
+                raise
+            elif kind == 'try body, no match':
+                try:
+                    raise
+                except KeyError:
+                    trace.append('wrong')
+            elif kind == 'after inner try':
+                for _ in range(2):
+                    try:
+                        raise KeyError('inner')
+                    except KeyError:
+                        trace.append('inner')
+                raise
+            elif kind == 'inner except':
+                try:
+                    raise KeyError('inner')
+                except KeyError:
+                    for _ in [1]:
+                        raise
+            trace.append('not reached')
+    except Exception as e:
+        trace.append(type(e))
+        trace.append(e.args[0])
+    return trace
+
+assert reraise('for') == [0, 1, ValueError, 'for']
+assert reraise('while') == [ValueError, 'while']
+assert reraise('try body') == ['try body', 'after', ValueError, 'try body']
+assert reraise('try body, no match') == [ValueError, 'try body, no match']
+assert reraise('after inner try') == ['inner', 'inner', ValueError, 'after inner try']
+assert reraise('inner except') == [KeyError, 'inner']
+
+for code in ['raise', 'for i in [1]:\n  raise', 'try:\n  raise\nexcept KeyError:\n  pass']:
+    try:
+        exec(code)
+        exit(1)
+    except SyntaxError:
+        pass
+
 # inner exc
 x = 0
 try:
