@@ -114,6 +114,13 @@ a = {1: 2, 3: 4}
 assert a.pop(1) == 2
 
 assert a.pop(1, None) is None
+assert a.pop(1, 5) == 5
+try:
+    a.pop(1)
+    exit(1)
+except KeyError as e:
+    assert e.args[0] == 1
+assert a == {3: 4}
 
 # test getitem
 d = {}

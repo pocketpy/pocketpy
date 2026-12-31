@@ -575,10 +575,12 @@ static bool dict_get(int argc, py_Ref argv) {
 static bool dict_pop(int argc, py_Ref argv) {
     Dict* self = py_touserdata(argv);
     if(argc < 2 || argc > 3) return TypeError("pop() takes 1 or 2 arguments (%d given)", argc - 1);
-    py_Ref default_val = argc == 3 ? py_arg(2) : py_None();
     int res = Dict__pop(self, py_arg(1));
     if(res == -1) return false;
-    if(res == 0) py_assign(py_retval(), default_val);
+    if(res == 0) {
+        if(argc == 2) return KeyError(py_arg(1));
+        py_assign(py_retval(), py_arg(2));
+    }
     return true;
 }
 
