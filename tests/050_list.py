@@ -178,6 +178,11 @@ assert c == [1, '1', '2', '3']
 c.extend(range(1, 6))
 assert c == [1, '1', '2', '3', 1, 2, 3, 4, 5]
 
+# test extend with itself
+c = list(range(100))
+c.extend(c)
+assert c == list(range(100)) + list(range(100))
+
 # test cyclic reference
 # a = []
 # a.append(0)
