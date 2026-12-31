@@ -722,7 +722,7 @@ void ManagedHeap__mark(ManagedHeap* self) {
         PyObject* obj = c11_vector__back(PyObject*, p_stack);
         c11_vector__pop(p_stack);
 
-        assert(obj->gc_marked & 0b01);
+        assert(obj->gc_marked);
 
         if(obj->slots > 0) {
             py_TValue* p = PyObject__slots(obj);

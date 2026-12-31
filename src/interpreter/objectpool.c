@@ -38,9 +38,9 @@ static int PoolArena__sweep_dealloc(PoolArena* self, int* out_types) {
             self->unused[self->unused_length] = i;
             self->unused_length++;
         } else {
-            if(obj->gc_marked & 0b01) {
+            if(obj->gc_marked) {
                 // marked, clear mark
-                obj->gc_marked &= 0b10;
+                obj->gc_marked = false;
             } else {
                 // not marked, need to free
                 if(out_types) out_types[obj->type]++;

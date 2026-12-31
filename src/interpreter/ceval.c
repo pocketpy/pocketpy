@@ -226,6 +226,15 @@ __NEXT_STEP:
             SP()++;
             DISPATCH();
         }
+        case OP_STORE_CLOSURE: {
+            // [f, obj] -> [obj], f.closure[name] = obj
+            Function* ud = py_touserdata(SECOND());
+            assert(ud->closure != NULL);
+            NameDict__set(ud->closure, co_names[byte.arg], TOP());
+            *SECOND() = *TOP();
+            POP();
+            DISPATCH();
+        }
         case OP_LOAD_NULL:
             py_newnil(SP()++);
             DISPATCH();
@@ -578,15 +587,10 @@ __NEXT_STEP:
             DISPATCH();
         }
         case OP_BUILD_TUPLE: {
-            bool need_track = false;
             py_TValue tmp;
             py_Ref p = py_newtuple(&tmp, byte.arg);
             py_TValue* begin = SP() - byte.arg;
-            for(int i = 0; i < byte.arg; i++) {
-                p[i] = begin[i];
-                if(p[i].is_ptr) need_track = true;
-            }
-            if(!need_track) tmp._obj->gc_marked |= 0b10;
+            memcpy(p, begin, byte.arg * sizeof(py_TValue));
             SP() = begin;
             PUSH(&tmp);
             DISPATCH();

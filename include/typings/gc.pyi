@@ -27,14 +27,4 @@ def setup_debug_callback(cb: Callable[[Literal['start', 'stop'], str], None] | N
     """Setup a callback that will be triggered at the end of each collection."""
 
 def is_tracked(obj: object) -> bool:
-    """Return true if the object is tracked recursively."""
-
-def track(obj: object) -> None:
-    """Start tracking this object recursively."""
-
-def untrack(obj: object) -> None:
-    """Stop tracking this object recursively.
-    
-    This improves performance for container objects with value types like `list[int]`.
-    """
-
+    """Return True if obj is a heap object managed by the garbage collector."""

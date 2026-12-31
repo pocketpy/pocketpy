@@ -2458,10 +2458,17 @@ static Error* compile_function(Compiler* self, int decorators) {
         }
     }
 
-    Ctx__emit_(ctx(), OP_LOAD_FUNCTION, decl_index, def_line);
-    Ctx__s_emit_decorators(ctx(), decorators);
-
     py_Name decl_name = py_namev(decl_name_sv);
+    Ctx__emit_(ctx(), OP_LOAD_FUNCTION, decl_index, def_line);
+    if(decl->nested && decorators > 0) {
+        // the closure captured the undecorated function, replace it with the decorated one
+        Ctx__emit_(ctx(), OP_DUP_TOP, BC_NOARG, BC_KEEPLINE);  // [f, f]
+        Ctx__s_emit_decorators(ctx(), decorators);             // [f, obj]
+        Ctx__emit_(ctx(), OP_STORE_CLOSURE, Ctx__add_name(ctx(), decl_name), def_line);  // [obj]
+    } else {
+        Ctx__s_emit_decorators(ctx(), decorators);
+    }
+
     if(ctx()->is_compiling_class) {
         if(decl_name == __new__ || decl_name == __init__) {
             if(decl->args.length == 0) {

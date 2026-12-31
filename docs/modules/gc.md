@@ -14,7 +14,7 @@ Control the current VM's tracing garbage collector.
 | `collect()` | Run a full collection now and return the number of reclaimed objects. |
 | `collect_hint()` | Collect if the allocation threshold calls for it; return the reclaimed count. |
 | `setup_debug_callback(callback)` | Register collection diagnostics; pass `None` to remove the callback. |
-| `is_tracked(obj)`, `track(obj)`, `untrack(obj)` | Inspect or change whether the collector traverses an object's references. |
+| `is_tracked(obj)` | Return whether the collector manages `obj` on the heap. |
 
 ```python
 import gc
@@ -33,10 +33,9 @@ automatic collection, call `collect_hint()` at an appropriate frame boundary,
 and re-enable it when leaving that mode. Memory may grow between collections;
 measure the effect before adopting this policy.
 
-`untrack()` is an advanced optimization for containers whose contents do not
-need tracing, such as a list containing only integer values. If an untracked
-container later contains GC-managed objects, its children can be reclaimed
-while still in use. Track it again before storing such values.
+The collector follows references from all reachable containers.
+`is_tracked()` returns `True` for lists and tuples, even when they contain
+only integers. It returns `False` for integers themselves.
 
 Native code must also keep references visible to the collector; see
 [C API lifetimes](../C-API/introduction.md).
