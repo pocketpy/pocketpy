@@ -1326,9 +1326,14 @@ __NEXT_STEP:
             // flight, so the frame is the one holding it and we put it back
             assert(py_isnil(&self->unhandled_exc));
             FrameExcInfo* info = Frame__top_exc_info(frame);
-            assert(info != NULL && !py_isnil(&info->exc));
+            assert(info != NULL);
+            // Skip the `try` bodies we are in, they are not handling an exception.
+            // The first one takes over, otherwise the search for a handler pops `info`.
+            while(py_isnil(&info->exc)) {
+                assert(info != frame->exc_stack.data);
+                info--;
+            }
             self->unhandled_exc = info->exc;
-            c11_vector__pop(&frame->exc_stack);
             goto __ERROR_RE_RAISE;
         }
         case OP_PUSH_EXCEPTION: {

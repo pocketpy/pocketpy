@@ -2867,9 +2867,13 @@ static Error* compile_stmt(Compiler* self) {
                 Ctx__s_emit_top(ctx());
                 Ctx__emit_(ctx(), OP_RAISE, BC_NOARG, kw_line);
             } else {
+                // the `except` block may be an outer one, e.g. `raise` in a loop in a handler
                 int iblock = ctx()->curr_iblock;
                 CodeBlock* blocks = (CodeBlock*)ctx()->co->blocks.data;
-                if(blocks[iblock].type != CodeBlockType_EXCEPT) {
+                while(iblock >= 0 && blocks[iblock].type != CodeBlockType_EXCEPT) {
+                    iblock = blocks[iblock].parent;
+                }
+                if(iblock < 0) {
                     return SyntaxError(self,
                                        "raise without exception is only allowed in except block");
                 }
