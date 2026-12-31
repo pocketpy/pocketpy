@@ -5,6 +5,7 @@
 #include "pocketpy/common/utils.h"
 #include "pocketpy/common/sstream.h"
 #include "pocketpy/interpreter/vm.h"
+#include <limits.h>
 #include <stdint.h>
 
 typedef enum {
@@ -479,28 +480,40 @@ static py_Type pkl__header_find_type(c11_sv path) {
     if(sep_index == -1) return py_gettype(NULL, py_namev(path));
     c11_sv mod_name = c11_sv__slice2(path, 0, sep_index);
     c11_sv name = c11_sv__slice(path, sep_index + 1);
+    if(mod_name.size > PK_MAX_MODULE_PATH_LEN) return 0;
     char buf[PK_MAX_MODULE_PATH_LEN + 1];
     memcpy(buf, mod_name.data, mod_name.size);
     buf[mod_name.size] = '\0';
     return py_gettype(buf, py_namev(name));
 }
 
-static c11_sv pkl__header_read_sv(const unsigned char** p, char sep) {
-    c11_sv text;
-    text.data = (const char*)*p;
-    const char* p_end = strchr(text.data, sep);
-    assert(p_end != NULL);
-    text.size = p_end - text.data;
-    *p = (const unsigned char*)p_end + 1;
-    return text;
+static bool pkl__header_read_sv(
+    const unsigned char** p, const unsigned char* end, char sep, c11_sv* out
+) {
+    if(*p >= end) return false;
+    const unsigned char* p_end = memchr(*p, (unsigned char)sep, (size_t)(end - *p));
+    if(p_end == NULL) return false;
+    out->data = (const char*)*p;
+    out->size = (int)(p_end - *p);
+    *p = p_end + 1;
+    return true;
 }
 
-static py_i64 pkl__header_read_int(const unsigned char** p, char sep) {
-    c11_sv text = pkl__header_read_sv(p, sep);
-    py_i64 out;
-    IntParsingResult res = c11__parse_uint(text, &out, 10);
-    assert(res == IntParsing_SUCCESS);
-    return out;
+static bool pkl__header_read_int(
+    const unsigned char** p, const unsigned char* end, char sep, int max_val, int* out
+) {
+    c11_sv text;
+    if(!pkl__header_read_sv(p, end, sep, &text) || text.size == 0) return false;
+    int val = 0;
+    for(int i = 0; i < text.size; i++) {
+        unsigned char c = (unsigned char)text.data[i];
+        if(c < '0' || c > '9') return false;
+        int digit = c - '0';
+        if(val > (max_val - digit) / 10) return false;
+        val = val * 10 + digit;
+    }
+    *out = val;
+    return true;
 }
 
 bool py_pickle_loads_body(const unsigned char* p, int memo_length, c11_smallmap_d2d* type_mapping);
@@ -511,18 +524,32 @@ bool py_pickle_loads(const unsigned char* data, int size) {
     // PK
     if(size < 2 || p[0] != 'P' || p[1] != 'K')
         return ValueError("invalid pickle data");
+    const unsigned char* end = data + size;
     p += 2;
 
     c11_smallmap_d2d type_mapping;
     c11_smallmap_d2d__ctor(&type_mapping);
 
     while(true) {
+        if(p >= end) {
+            c11_smallmap_d2d__dtor(&type_mapping);
+            return ValueError("invalid pickle data");
+        }
         if(*p == '\n') {
             p++;
             break;
         }
-        py_Type type = pkl__header_read_int(&p, '(');
-        c11_sv path = pkl__header_read_sv(&p, ')');
+        int type_val;
+        if(!pkl__header_read_int(&p, end, '(', INT16_MAX, &type_val)) {
+            c11_smallmap_d2d__dtor(&type_mapping);
+            return ValueError("invalid pickle data");
+        }
+        c11_sv path;
+        if(!pkl__header_read_sv(&p, end, ')', &path)) {
+            c11_smallmap_d2d__dtor(&type_mapping);
+            return ValueError("invalid pickle data");
+        }
+        py_Type type = (py_Type)type_val;
         py_Type new_type = pkl__header_find_type(path);
         if(new_type == 0) {
             c11_smallmap_d2d__dtor(&type_mapping);
@@ -531,7 +558,11 @@ bool py_pickle_loads(const unsigned char* data, int size) {
         if(type != new_type) c11_smallmap_d2d__set(&type_mapping, type, new_type);
     }
 
-    int memo_length = pkl__header_read_int(&p, '\n');
+    int memo_length;
+    if(!pkl__header_read_int(&p, end, '\n', INT_MAX, &memo_length) || p >= end) {
+        c11_smallmap_d2d__dtor(&type_mapping);
+        return ValueError("invalid pickle data");
+    }
     bool ok = py_pickle_loads_body(p, memo_length, &type_mapping);
     c11_smallmap_d2d__dtor(&type_mapping);
     return ok;
