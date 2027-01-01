@@ -235,8 +235,12 @@ except TypeError:
     pass
 d.extend('bcd')
 assertEqual(list(d), list('abcd'))
-d.extend(d.copy())
+d.extend(d)
 assertEqual(list(d), list('abcdabcd'))
+
+d = deque('abc', maxlen=4)
+d.extend(d)
+assertEqual(list(d), list('cabc'))
 
 ###### TEST extend_left() ################
 
@@ -249,8 +253,12 @@ except TypeError:
     pass
 d.extendleft('bcd')
 assertEqual(list(d), list(reversed('abcd')))
-d.extendleft(d.copy())
+d.extendleft(d)
 assertEqual(list(d), list('abcddcba'))
+
+d = deque('abc', maxlen=4)
+d.extendleft(d)
+assertEqual(list(d), list('cbaa'))
 d = deque()
 d.extendleft(range(1000))
 assertEqual(list(d), list(reversed(range(1000))))
