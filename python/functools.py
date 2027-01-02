@@ -16,6 +16,8 @@ class lru_cache:
         results = {}
 
         def wrapped(*args):
+            if self.maxsize <= 0:
+                return f(*args)
             if args in results:
                 res = results.pop(args)
                 results[args] = res

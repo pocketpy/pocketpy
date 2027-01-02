@@ -74,3 +74,16 @@ assert double(3) == 6
 assert double(5) == 10
 assert increment(3) == 4
 assert cache_calls == [('increment', 3), ('double', 3), ('double', 5)]
+
+# A nonpositive capacity disables caching and does not require hashable arguments.
+for capacity in (0, -1):
+    uncached_calls = []
+
+    @lru_cache(maxsize=capacity)
+    def uncached(value):
+        uncached_calls.append(value)
+        return len(uncached_calls)
+
+    assert uncached(42) == 1
+    assert uncached(42) == 2
+    assert uncached([]) == 3
