@@ -58,9 +58,13 @@ def sum(iterable):
         res += i
     return res
 
-def map(f, iterable):
-    for i in iterable:
-        yield f(i)
+def map(f, iterable, *iterables):
+    if iterables:
+        for items in zip(iterable, *iterables):
+            yield f(*items)
+    else:
+        for item in iterable:
+            yield f(item)
 
 def filter(f, iterable):
     if f is None:

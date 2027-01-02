@@ -63,3 +63,12 @@ assert list(filter(lambda x: x > 1, [1, 2, 3])) == [2, 3]
 assert next(zip(), None) is None
 assert list(zip([1, 2])) == [(1,), (2,)]
 assert list(zip([1, 2], [3])) == [(1, 3)]
+
+
+def add_map_values(a, b, c):
+    return a + b + c
+
+
+assert list(map(add_map_values, range(3), iter([10, 20]), (100, 200, 300))) == [110, 221]
+assert list(map(lambda a, b: a + b, [], [1])) == []
+assert list(map(lambda x: x * 2, [1, 2])) == [2, 4]
