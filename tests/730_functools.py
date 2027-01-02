@@ -20,6 +20,7 @@ def sub(a, b=1):
     return a - b
 
 sub_10 = partial(sub, b=10)
+assert sub_10(20, b=3) == 17
 assert sub_10(20) == 10
 assert sub_10(30) == 20
 
