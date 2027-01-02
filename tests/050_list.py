@@ -134,6 +134,46 @@ assert sorted(a, key=key) == [9, 8, 4, 2, 2]
 assert sorted(a, key=key, reverse=True) == [2, 2, 4, 8, 9]
 assert a == [8, 2, 4, 2, 9]
 
+# test reverse keeps the order of equal items
+a = [(1, 'a'), (0, 'b'), (1, 'c'), (0, 'd'), (1, 'e')]
+b = [(1, 'a'), (1, 'c'), (1, 'e'), (0, 'b'), (0, 'd')]
+assert sorted(a, key=lambda x: x[0], reverse=True) == b
+a.sort(key=lambda x: x[0], reverse=True)
+assert a == b
+
+a = ['b', 'A', 'a', 'B']
+a.sort(key=lambda x: x.lower(), reverse=True)
+assert a == ['b', 'B', 'A', 'a']
+
+a = [1, 1.0, 2, 2.0]
+a.sort(reverse=True)
+assert repr(a) == '[2, 2.0, 1, 1.0]'
+
+for a in [[], [1]]:
+    b = a.copy()
+    b.sort(key=lambda x: x, reverse=True)
+    assert b == a
+
+# test a failed reverse sort
+def key(x):
+    raise ValueError('key')
+
+a = [3, 1, 2]
+try:
+    a.sort(key=key, reverse=True)
+    exit(1)
+except ValueError:
+    pass
+assert a == [3, 1, 2]
+
+a = [3, 1, 2]
+try:
+    a.sort(reverse=1)
+    exit(1)
+except TypeError:
+    pass
+assert a == [3, 1, 2]
+
 # test unpack ex
 a, *b = [1,2,3,4]
 assert a == 1

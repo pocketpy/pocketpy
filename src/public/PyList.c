@@ -416,16 +416,19 @@ static bool list_sort(int argc, py_Ref argv) {
     py_Ref key = py_arg(1);
     if(py_isnone(key)) key = NULL;
 
+    PY_CHECK_ARG_TYPE(2, tp_bool);
+    bool reverse = py_tobool(py_arg(2));
+
+    // reverse before and after the stable sort, so equal items keep their order
+    if(reverse) c11__reverse(py_TValue, self);
     bool ok = c11__stable_sort(self->data,
                                self->length,
                                sizeof(py_TValue),
                                lt_with_key,
                                key);
+    if(reverse) c11__reverse(py_TValue, self);
     if(!ok) return false;
 
-    PY_CHECK_ARG_TYPE(2, tp_bool);
-    bool reverse = py_tobool(py_arg(2));
-    if(reverse) c11__reverse(py_TValue, self);
     py_newnone(py_retval());
     return true;
 }
