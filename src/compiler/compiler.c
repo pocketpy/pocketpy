@@ -508,11 +508,11 @@ bool TupleExpr__emit_store(Expr* self_, Ctx* ctx) {
         // starred assignment target must be the last one (differ from cpython)
         if(starred_i != self->itemCount - 1) return false;
         // a,*b = [1,2,3]
-        // stack is [1,2,3] -> [1,[2,3]]
+        // stack is [1,2,3] -> [[2,3],1]
         Ctx__emit_(ctx, OP_UNPACK_EX, self->itemCount - 1, self->line);
     }
-    // do reverse emit
-    for(int i = self->itemCount - 1; i >= 0; i--) {
+    // the first item is on top of the stack, so store from left to right
+    for(int i = 0; i < self->itemCount; i++) {
         Expr* e = self->items[i];
         bool ok = vtemit_store(e, ctx);
         if(!ok) return false;
