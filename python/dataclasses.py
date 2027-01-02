@@ -13,20 +13,19 @@ def _wrapped__init__(self, *args, **kwargs):
     cls = type(self)
     cls_d = cls.__dict__
     fields = _get_annotations(cls)
-    i = 0   # index into args
-    for field in fields:
-        if field in kwargs:
-            setattr(self, field, kwargs.pop(field))
-        else:
-            if i < len(args):
-                setattr(self, field, args[i])
-                i += 1
-            elif field in cls_d:    # has default value
-                setattr(self, field, cls_d[field])
-            else:
-                raise TypeError(f"{cls.__name__} missing required argument {field!r}")
-    if len(args) > i:
+    if len(args) > len(fields):
         raise TypeError(f"{cls.__name__} takes {len(fields)} positional arguments but {len(args)} were given")
+    for i, field in enumerate(fields):
+        if i < len(args):
+            if field in kwargs:
+                raise TypeError(f"{cls.__name__} got multiple values for argument {field!r}")
+            setattr(self, field, args[i])
+        elif field in kwargs:
+            setattr(self, field, kwargs.pop(field))
+        elif field in cls_d:
+            setattr(self, field, cls_d[field])
+        else:
+            raise TypeError(f"{cls.__name__} missing required argument {field!r}")
     if len(kwargs) > 0:
         raise TypeError(f"{cls.__name__} got an unexpected keyword argument {next(iter(kwargs))!r}")
 

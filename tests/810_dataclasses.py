@@ -9,6 +9,15 @@ assert repr(A(1)) == "A(x=1, y='123')"
 assert repr(A(x=3)) == "A(x=3, y='123')"
 assert repr(A(1, '555')) == "A(x=1, y='555')"
 assert repr(A(x=7, y='555')) == "A(x=7, y='555')"
+assert A(1, y='555') == A(1, '555')
+
+duplicate_rejected = False
+try:
+    A(1, x=2)
+except TypeError as exc:
+    assert "multiple values" in str(exc)
+    duplicate_rejected = True
+assert duplicate_rejected, "duplicate value for x was accepted"
 
 assert asdict(A(1, '555')) == {'x': 1, 'y': '555'}
 
