@@ -176,6 +176,41 @@ static bool io_FileIO_read(int argc, py_Ref argv) {
     return true;
 }
 
+static bool io_FileIO_readlines(int argc, py_Ref argv) {
+    PY_CHECK_ARGC(1);
+    io_FileIO* ud = py_touserdata(py_arg(0));
+    if(ud->file == NULL) { return ValueError("I/O operation on closed file"); }
+    bool is_binary = ud->mode[strlen(ud->mode) - 1] == 'b';
+    py_Ref list = py_retval();
+    py_newlist(list);
+    while(true) {
+        c11_sbuf line;
+        c11_sbuf__ctor(&line);
+        bool has_content = false;
+        int ch;
+        while((ch = fgetc(ud->file)) != EOF) {
+            has_content = true;
+            c11_sbuf__write_char(&line, (char)ch);
+            if(ch == '\n') break;
+        }
+        if(has_content) {
+            c11_string* content = c11_sbuf__submit(&line);
+            py_Ref item = py_list_emplace(list);
+            if(is_binary) {
+                unsigned char* dst = py_newbytes(item, content->size);
+                memcpy(dst, content->data, content->size);
+            } else {
+                py_newstrv(item, (c11_sv){content->data, content->size});
+            }
+            c11_string__delete(content);
+        } else {
+            c11_sbuf__dtor(&line);
+        }
+        if(ch == EOF) break;
+    }
+    return true;
+}
+
 static bool io_FileIO_tell(int argc, py_Ref argv) {
     io_FileIO* ud = py_touserdata(py_arg(0));
     if(ud->file == NULL) return ValueError("I/O operation on closed file");
@@ -248,6 +283,7 @@ void pk__add_module_io() {
     py_bindmethod(FileIO, "tell", io_FileIO_tell);
     py_bindmethod(FileIO, "seek", io_FileIO_seek);
     py_bindmethod(FileIO, "flush", io_FileIO_flush);
+    py_bindmethod(FileIO, "readlines", io_FileIO_readlines);
 
     py_newint(py_emplacedict(mod, py_name("SEEK_SET")), SEEK_SET);
     py_newint(py_emplacedict(mod, py_name("SEEK_CUR")), SEEK_CUR);

@@ -64,6 +64,24 @@ def f_():
 
 f_()
 
+# Test for readlines feature
+try:
+    with open("test_data.txt", "w") as f:
+        f.write("Line 1\n")
+        f.write("Line 2\n")
+        f.write("Line 3\n")
+    
+    with open("test_data.txt", "r") as f:
+        lines = f.readlines()
+        print("Lines:", [line.strip() for line in lines])
+        
+except Exception as e:
+    print("File operation error:", str(e))
+  
+assert os.path.exists('test_data.txt')
+os.remove('test_data.txt')
+assert not os.path.exists('test_data.txt')
+
 assert os.path.exists('123.bin')
 os.remove('123.bin')
 assert not os.path.exists('123.bin')
