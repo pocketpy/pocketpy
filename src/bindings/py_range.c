@@ -83,7 +83,12 @@ int range_iterator__iternext(py_Ref self) {
         return 0;
     }
     py_newint(py_retval(), ud->current);
-    ud->current += ud->range.step;
+    // Compare unsigned distances so neither subtraction nor the final step overflows.
+    uint64_t distance = ud->range.step > 0
+                            ? (uint64_t)ud->range.stop - (uint64_t)ud->current
+                            : (uint64_t)ud->current - (uint64_t)ud->range.stop;
+    uint64_t step = ud->range.step > 0 ? (uint64_t)ud->range.step : -(uint64_t)ud->range.step;
+    ud->current = step >= distance ? ud->range.stop : ud->current + ud->range.step;
     return 1;
 }
 
