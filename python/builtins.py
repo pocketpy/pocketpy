@@ -179,7 +179,9 @@ class set:
     def difference(self, other):
         return self - other
 
-    def symmetric_difference(self, other):      
+    def symmetric_difference(self, other):
+        if not isinstance(other, set):
+            other = set(other)
         return self ^ other
     
     def __eq__(self, other):
