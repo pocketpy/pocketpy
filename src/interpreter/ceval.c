@@ -1059,6 +1059,7 @@ __NEXT_STEP:
         }
         ////////
         case OP_UNPACK_SEQUENCE: {
+            // push in reverse order, so the first item is on top and gets stored first
             py_TValue* p;
             int length;
             switch(TOP()->type) {
@@ -1077,8 +1078,8 @@ __NEXT_STEP:
                     if(byte.arg != length) break;
                     c11_vec2i val = py_tovec2i(TOP());
                     POP();
-                    py_newint(SP()++, val.x);
                     py_newint(SP()++, val.y);
+                    py_newint(SP()++, val.x);
                     DISPATCH();
                 }
                 case tp_vec2: {
@@ -1086,8 +1087,8 @@ __NEXT_STEP:
                     if(byte.arg != length) break;
                     c11_vec2 val = py_tovec2(TOP());
                     POP();
-                    py_newfloat(SP()++, val.x);
                     py_newfloat(SP()++, val.y);
+                    py_newfloat(SP()++, val.x);
                     DISPATCH();
                 }
                 case tp_vec3i: {
@@ -1095,9 +1096,9 @@ __NEXT_STEP:
                     if(byte.arg != length) break;
                     c11_vec3i val = py_tovec3i(TOP());
                     POP();
-                    py_newint(SP()++, val.x);
-                    py_newint(SP()++, val.y);
                     py_newint(SP()++, val.z);
+                    py_newint(SP()++, val.y);
+                    py_newint(SP()++, val.x);
                     DISPATCH();
                 }
                 case tp_vec3: {
@@ -1105,9 +1106,9 @@ __NEXT_STEP:
                     if(byte.arg != length) break;
                     c11_vec3 val = py_tovec3(TOP());
                     POP();
-                    py_newfloat(SP()++, val.x);
-                    py_newfloat(SP()++, val.y);
                     py_newfloat(SP()++, val.z);
+                    py_newfloat(SP()++, val.y);
+                    py_newfloat(SP()++, val.x);
                     DISPATCH();
                 }
                 default: {
@@ -1120,7 +1121,7 @@ __NEXT_STEP:
                 goto __ERROR;
             }
             POP();
-            for(int i = 0; i < length; i++) {
+            for(int i = length - 1; i >= 0; i--) {
                 PUSH(p + i);
             }
             DISPATCH();
@@ -1138,12 +1139,13 @@ __NEXT_STEP:
                 goto __ERROR;
             }
             POP();
-            for(int i = 0; i < byte.arg; i++) {
-                PUSH(p + i);
-            }
+            // same as above, the starred list is the last item so it goes first
             py_newlistn(SP()++, exceed);
             for(int i = 0; i < exceed; i++) {
                 py_list_setitem(TOP(), i, p + byte.arg + i);
+            }
+            for(int i = byte.arg - 1; i >= 0; i--) {
+                PUSH(p + i);
             }
             DISPATCH();
         }
